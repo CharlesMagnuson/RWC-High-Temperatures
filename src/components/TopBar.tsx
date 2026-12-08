@@ -9,11 +9,14 @@ interface Props {
   mode: Mode;
   onToggle: () => void;
   lastDate: string | null; // YYYY-MM-DD of the newest record
+  years: number[]; // every calendar year present in the data, oldest first
+  year: number | undefined; // the year being browsed
+  onYear: (year: number) => void;
 }
 
 const FRESH_MS = 3 * 86_400_000;
 
-export function TopBar({ mode, onToggle, lastDate }: Props) {
+export function TopBar({ mode, onToggle, lastDate, years, year, onYear }: Props) {
   const [about, setAbout] = useState(false);
   const fresh =
     lastDate !== null && Date.now() - Date.parse(`${lastDate}T00:00:00Z`) < FRESH_MS;
@@ -50,6 +53,26 @@ export function TopBar({ mode, onToggle, lastDate }: Props) {
           />
           {status}
         </div>
+        {years.length > 1 && (
+          // A rarely used sub-feature, so it reads as a quiet year stamp beside
+          // the status: a native select for keyboard and screen-reader support
+          // and a picker that scales to any number of years.
+          <select
+            aria-label="Year"
+            value={year}
+            onChange={(e) => {
+              play('tick');
+              onYear(Number(e.target.value));
+            }}
+            className="year-select h-6 border border-border px-2 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground tabular-nums"
+          >
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+        )}
         <button
           onClick={() => {
             play('toggle');

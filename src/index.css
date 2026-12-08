@@ -80,3 +80,62 @@ html {
 body {
   @apply bg-background text-foreground font-mono antialiased;
 }
+
+/* Year selector in the top bar: a quiet stamp that only reveals its caret on
+   hover/focus. Where the customizable-select API exists (Chromium, Safari 27)
+   the open picker takes the dashboard's theme; elsewhere it degrades to the
+   OS dropdown, which is fine for a control used a few times a year. */
+.year-select {
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.year-select:hover,
+.year-select:focus-visible {
+  color: var(--foreground);
+}
+@supports (appearance: base-select) {
+  .year-select,
+  .year-select::picker(select) {
+    appearance: base-select;
+  }
+  .year-select::picker-icon {
+    content: '▾';
+    font-size: 9px;
+    margin-left: 6px;
+    opacity: 0;
+    transition: opacity 120ms;
+  }
+  .year-select:hover::picker-icon,
+  .year-select:focus-visible::picker-icon,
+  .year-select:open::picker-icon {
+    opacity: 1;
+  }
+  .year-select::picker(select) {
+    border: 1px solid var(--border);
+    border-radius: 0;
+    padding: 0;
+    margin-top: 4px;
+    background: var(--card);
+    color: var(--card-foreground);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+  }
+  .year-select option {
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  .year-select option:hover,
+  .year-select option:focus-visible {
+    background: var(--muted);
+  }
+  .year-select option:checked {
+    background: var(--inv-bg);
+    color: var(--inv-fg);
+  }
+  .year-select option::checkmark {
+    display: none;
+  }
+}
