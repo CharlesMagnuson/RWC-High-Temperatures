@@ -38,21 +38,46 @@ const daysBefore = (dateISO: string, days: number): string =>
     .toISOString()
     .slice(0, 10);
 
+/** Distinct calendar years present in `records`, oldest first. */
+export function yearsOf(records: DayRecord[]): number[] {
+  return [...new Set(records.map((r) => Number(r.date.slice(0, 4))))].sort((a, b) => a - b);
+}
+
+/** Views that make sense for a past year: the rolling WEEK/MONTH windows do not. */
+export const PAST_YEAR_VIEWS: readonly View[] = ['year', 'spring', 'summer', 'fall', 'winter'];
+
 /**
- * Records visible in a view, all anchored on the newest record's date
- * (records are stored sorted ascending by date). Week/month/year are rolling
- * windows of the last 7/30/365 calendar days inclusive of the anchor — date
- * windows, not record counts, so capture gaps don't stretch them. Seasons
- * are calendar windows.
+ * Records visible in a view. `year` defaults to the newest record's year (the
+ * "current" year), in which case everything is anchored on the newest record's
+ * date (records are stored sorted ascending by date): week/month/year are
+ * rolling windows of the last 7/30/365 calendar days inclusive of the anchor —
+ * date windows, not record counts, so capture gaps don't stretch them — and
+ * seasons are the most recent occurrence as of the anchor.
+ *
+ * Any other `year` is a past year with no "now" to roll from: YEAR is the
+ * calendar year Jan 1..Dec 31, spring/summer/fall are that year's, and winter
+ * is the one that begins in its December (so it is the same winter the next
+ * year's rolling view would show in January). WEEK and MONTH are rejected.
  */
-export function sliceView(records: DayRecord[], view: View): DayRecord[] {
+export function sliceView(records: DayRecord[], view: View, year?: number): DayRecord[] {
   const anchor = records[records.length - 1]?.date;
   if (!anchor) return [];
-  if (view === 'week' || view === 'month' || view === 'year') {
-    const start = daysBefore(anchor, VIEW_DAYS[view] - 1);
-    return records.filter((r) => r.date >= start);
+  const currentYear = Number(anchor.slice(0, 4));
+  if (year === undefined || year === currentYear) {
+    if (view === 'week' || view === 'month' || view === 'year') {
+      const start = daysBefore(anchor, VIEW_DAYS[view] - 1);
+      return records.filter((r) => r.date >= start);
+    }
+    const { start, end } = seasonRange(view, anchor);
+    return records.filter((r) => r.date >= start && r.date <= end);
   }
-  const { start, end } = seasonRange(view, anchor);
+  if (view === 'week' || view === 'month') {
+    throw new Error(`${view} view is not available for a past year (${year})`);
+  }
+  const { start, end } =
+    view === 'year'
+      ? { start: `${year}-01-01`, end: `${year}-12-31` }
+      : seasonRange(view, `${year}-12-31`);
   return records.filter((r) => r.date >= start && r.date <= end);
 }
 

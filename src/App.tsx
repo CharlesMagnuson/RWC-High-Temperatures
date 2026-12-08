@@ -7,7 +7,7 @@ import { DataTable } from './components/DataTable';
 import { TopBar } from './components/TopBar';
 import { useThemeMode } from './lib/theme';
 import { sampleRecords } from './lib/sample-data';
-import { sliceView, meanDelta, type DayRecord, type View } from './lib/records';
+import { sliceView, meanDelta, yearsOf, PAST_YEAR_VIEWS, type DayRecord, type View } from './lib/records';
 import { fmtDay } from './lib/display-dates';
 import { cn } from './lib/utils';
 
@@ -16,6 +16,9 @@ const VIEWS: View[] = ['week', 'month', 'year', 'spring', 'summer', 'fall', 'win
 export default function App() {
   const [mode, toggleMode] = useThemeMode();
   const [view, setView] = useState<View>('week');
+  // null = the newest record's year, which is the "current" year with rolling
+  // views; any other year is browsed as a calendar year with WEEK/MONTH off.
+  const [pickedYear, setPickedYear] = useState<number | null>(null);
 
   // Sample data is a dev-only preview; in production an empty data file (the
   // deploy-before-first-capture window) must reach the real empty state.
@@ -25,7 +28,17 @@ export default function App() {
       : import.meta.env.DEV
         ? sampleRecords()
         : [];
-  const records = sliceView(all, view);
+  const years = yearsOf(all);
+  const currentYear = years[years.length - 1];
+  const year = pickedYear ?? currentYear;
+  const isPast = year !== undefined && year !== currentYear;
+  const viewAllowed = (v: View) => !isPast || PAST_YEAR_VIEWS.includes(v);
+  const pickYear = (y: number) => {
+    setPickedYear(y);
+    if (y !== currentYear && !PAST_YEAR_VIEWS.includes(view)) setView('year');
+  };
+  const records = sliceView(all, view, year);
+  const newest = all[all.length - 1]; // freshness reflects the data, not the slice being viewed
   const mean = meanDelta(records);
   const first = records[0];
   const last = records[records.length - 1];
@@ -39,7 +52,14 @@ export default function App() {
 
   return (
     <div className="mx-auto min-h-screen max-w-[1120px]">
-      <TopBar mode={mode} onToggle={toggleMode} lastDate={last ? last.date : null} />
+      <TopBar
+        mode={mode}
+        onToggle={toggleMode}
+        lastDate={newest ? newest.date : null}
+        years={years}
+        year={year}
+        onYear={pickYear}
+      />
       <main className="p-7">
         <Card>
           <div className="flex flex-wrap items-end justify-between gap-4 px-6 pt-5 pb-1.5">
@@ -60,9 +80,10 @@ export default function App() {
                       play('tick');
                       setView(v);
                     }}
+                    disabled={!viewAllowed(v)}
                     aria-pressed={v === view}
                     className={cn(
-                      'px-4.5 py-2 text-[11px] font-semibold tracking-[0.14em]',
+                      'px-4.5 py-2 text-[11px] font-semibold tracking-[0.14em] disabled:cursor-not-allowed disabled:text-faint',
                       v === view ? 'bg-inv-bg text-inv-fg' : 'text-muted-foreground',
                     )}
                   >

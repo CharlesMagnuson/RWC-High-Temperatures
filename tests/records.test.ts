@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sliceView, type DayRecord } from '../src/lib/records';
+import { sliceView, yearsOf, type DayRecord } from '../src/lib/records';
 
 const rec = (date: string): DayRecord => ({
   date,
@@ -108,5 +108,67 @@ describe('sliceView seasons', () => {
   it('returns empty when no records fall inside the season window', () => {
     const summerOnly = [rec('2026-06-04'), rec('2026-07-02')];
     expect(sliceView(summerOnly, 'spring')).toEqual([]);
+  });
+});
+
+describe('yearsOf', () => {
+  it('lists the distinct years present, oldest first', () => {
+    expect(yearsOf([rec('2026-07-03'), rec('2025-12-31'), rec('2026-01-01'), rec('2027-01-02')])).toEqual([
+      2025, 2026, 2027,
+    ]);
+  });
+
+  it('returns empty for an empty dataset', () => {
+    expect(yearsOf([])).toEqual([]);
+  });
+});
+
+describe('sliceView for a past year', () => {
+  // A past year is any year other than the newest record's. It has no "now"
+  // to roll from, so YEAR is the calendar year and seasons are that year's.
+  const all = [
+    rec('2025-11-30'), // fall 2025
+    rec('2025-12-01'), // winter 2025-26 (first day)
+    rec('2026-01-01'), // winter 2025-26, first day of 2026
+    rec('2026-02-28'), // winter 2025-26 (last day)
+    rec('2026-03-01'), // spring 2026
+    rec('2026-07-02'), // summer 2026
+    rec('2026-10-15'), // fall 2026
+    rec('2026-12-31'), // winter 2026-27, last day of 2026
+    rec('2027-01-20'), // winter 2026-27
+    rec('2027-03-05'), // spring 2027 (newest)
+  ];
+
+  it('YEAR is the calendar year, Jan 1 through Dec 31', () => {
+    expect(dates(sliceView(all, 'year', 2026))).toEqual([
+      '2026-01-01',
+      '2026-02-28',
+      '2026-03-01',
+      '2026-07-02',
+      '2026-10-15',
+      '2026-12-31',
+    ]);
+  });
+
+  it('spring, summer and fall are that year’s seasons', () => {
+    expect(dates(sliceView(all, 'spring', 2026))).toEqual(['2026-03-01']);
+    expect(dates(sliceView(all, 'summer', 2026))).toEqual(['2026-07-02']);
+    expect(dates(sliceView(all, 'fall', 2026))).toEqual(['2026-10-15']);
+  });
+
+  it('winter is the one that begins in December of that year', () => {
+    expect(dates(sliceView(all, 'winter', 2026))).toEqual(['2026-12-31', '2027-01-20']);
+    expect(dates(sliceView(all, 'winter', 2025))).toEqual(['2025-12-01', '2026-01-01', '2026-02-28']);
+  });
+
+  it('the newest record’s year keeps the rolling, anchored behaviour', () => {
+    // Same as passing no year at all: spring 2027 is the in-progress season.
+    expect(dates(sliceView(all, 'spring', 2027))).toEqual(dates(sliceView(all, 'spring')));
+    expect(dates(sliceView(all, 'week', 2027))).toEqual(['2027-03-05']);
+  });
+
+  it('rejects WEEK and MONTH for a past year', () => {
+    expect(() => sliceView(all, 'week', 2026)).toThrow(/week/);
+    expect(() => sliceView(all, 'month', 2026)).toThrow(/month/);
   });
 });

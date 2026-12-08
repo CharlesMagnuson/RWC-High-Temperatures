@@ -41,6 +41,61 @@ describe('App', () => {
     expect(getByText(/HOVER A DAY/)).toBeTruthy();
   });
 
+  describe('year selector', () => {
+    // Sample data spans Dec 2025 and Jun–Jul 2026; the newest record (2026-07-02)
+    // makes 2026 the current year and 2025 a past year. The selector is a
+    // compact <select> in the top bar, labelled "Year".
+    const button = (getByText: (t: string) => HTMLElement, label: string) =>
+      getByText(label).closest('button') as HTMLButtonElement;
+    const yearSelect = (getByLabelText: (t: string) => HTMLElement) =>
+      getByLabelText('Year') as HTMLSelectElement;
+    const pick = (getByLabelText: (t: string) => HTMLElement, year: string) =>
+      fireEvent.change(yearSelect(getByLabelText), { target: { value: year } });
+
+    it('offers every year present, newest selected', () => {
+      const { getByLabelText } = render(<App />);
+      const sel = yearSelect(getByLabelText);
+      expect([...sel.options].map((o) => o.value)).toEqual(['2025', '2026']);
+      expect(sel.value).toBe('2026');
+    });
+
+    it('disables WEEK and MONTH for a past year and re-enables them on return', () => {
+      const { getByText, getByLabelText } = render(<App />);
+      pick(getByLabelText, '2025');
+      expect(button(getByText, 'WEEK').disabled).toBe(true);
+      expect(button(getByText, 'MONTH').disabled).toBe(true);
+      expect(button(getByText, 'YEAR').disabled).toBe(false);
+      expect(button(getByText, 'WINTER').disabled).toBe(false);
+      pick(getByLabelText, '2026');
+      expect(button(getByText, 'WEEK').disabled).toBe(false);
+      expect(button(getByText, 'MONTH').disabled).toBe(false);
+    });
+
+    it('falls back to YEAR when a past year is chosen while WEEK is active', () => {
+      const { getByText, getByLabelText } = render(<App />);
+      expect(button(getByText, 'WEEK').getAttribute('aria-pressed')).toBe('true');
+      pick(getByLabelText, '2025');
+      expect(button(getByText, 'WEEK').getAttribute('aria-pressed')).toBe('false');
+      expect(button(getByText, 'YEAR').getAttribute('aria-pressed')).toBe('true');
+      // Returning to the current year keeps the view where it is.
+      pick(getByLabelText, '2026');
+      expect(button(getByText, 'YEAR').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('shows the past year’s records as a calendar year', () => {
+      const { getByText, getByLabelText, queryByText } = render(<App />);
+      pick(getByLabelText, '2025');
+      expect(getByText('DEC 25 — DEC 31 2025', { exact: false })).toBeTruthy();
+      expect(queryByText(/JUL 02 2026/)).toBeNull();
+    });
+
+    it('keeps the freshness badge on the newest record regardless of year', () => {
+      const { getByText, getByLabelText } = render(<App />);
+      pick(getByLabelText, '2025');
+      expect(getByText(/(LATEST|STALE) · JUL 02/)).toBeTruthy();
+    });
+  });
+
   it('toggles theme', () => {
     const { getByLabelText } = render(<App />);
     fireEvent.click(getByLabelText('Toggle theme'));
