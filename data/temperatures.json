@@ -1167,5 +1167,12 @@
     "actual_high_f": 65,
     "forecast_captured_at": "2026-12-16T08:01:05.794Z",
     "actual_captured_at": "2026-12-17T06:13:39.068Z"
+  },
+  {
+    "date": "2026-12-17",
+    "forecast_high_f": 60,
+    "actual_high_f": null,
+    "forecast_captured_at": "2026-12-17T08:01:32.954Z",
+    "actual_captured_at": null
   }
 ]
