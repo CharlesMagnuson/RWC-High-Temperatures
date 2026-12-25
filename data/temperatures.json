@@ -1220,8 +1220,8 @@
   {
     "date": "2026-12-24",
     "forecast_high_f": 58,
-    "actual_high_f": null,
+    "actual_high_f": 58,
     "forecast_captured_at": "2026-12-24T08:01:12.413Z",
-    "actual_captured_at": null
+    "actual_captured_at": "2026-12-25T00:31:18.188Z"
   }
 ]
